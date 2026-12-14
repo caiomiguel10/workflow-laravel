@@ -1,0 +1,58 @@
+name: Laravel CI
+
+on:
+  # Permite executar o pipeline manualmente pela aba Actions.
+  workflow_dispatch:
+
+  # Executa depois de cada push nas branches principais.
+  push:
+    branches:
+      - main
+      - develop
+
+  # Executa antes de integrar um Pull Request nas branches principais.
+  pull_request:
+    branches:
+      - main
+      - develop
+
+# O pipeline só precisa ler o conteúdo do repositório.
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Testes Laravel (PHP 8.4)
+
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: src
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, dom, curl
+          tools: composer:v2
+          coverage: none
+
+      - name: Validar arquivos do Composer
+        run: composer validate --strict
+
+      - name: Preparar arquivo de ambiente
+        run: cp .env.example .env
+
+      - name: Instalar dependências
+        run: composer install --prefer-dist --no-interaction --no-progress --no-ansi
+
+      - name: Gerar chave da aplicação
+        run: php artisan key:generate
+
+      - name: Executar testes
+        run: php artisan test
